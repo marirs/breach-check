@@ -1,7 +1,7 @@
 {
   "name": "breach-check",
-  "version": "1.1.0",
-  "description": "Two security skills: breach-check audits code against the root causes of real past breaches, and security-baseline checks it against OWASP ASVS, MASVS, MVSP, NIST 800-63B and the OWASP Top 10 lists, including browser and session behaviour. File:line verdicts.",
+  "version": "1.2.0",
+  "description": "Two security skills for static, read-only review: breach-check audits code against the root causes of public breaches, research demonstrations and recurring failure patterns, and security-baseline screens it against OWASP ASVS, MASVS, MVSP, NIST 800-63B and the OWASP Top 10 lists, including browser and session behaviour. File:line verdicts for the inspected scope.",
   "author": {
     "name": "marirs"
   },

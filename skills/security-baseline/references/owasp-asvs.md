@@ -1,15 +1,20 @@
 # OWASP ASVS 5.0 (Application Security Verification Standard)
 
 ASVS 5.0 (May 2025) groups requirements into chapters and three levels: L1 (the minimum for any
-app), L2 (apps handling sensitive or business data: the usual target for B2B SaaS) and L3
-(high-value or high-assurance apps). This file lists, per chapter, the checks to run in code.
-Cite the chapter in findings (for example "ASVS V7 Session Management"); look up the exact
-requirement number in the standard at https://owasp.org/www-project-application-security-verification-standard/
-before quoting one, since numbering changed between 4.0 and 5.0.
+app), L2 (apps handling sensitive or business data) and L3 (high-value or high-assurance apps).
+
+This file is screening guidance, not the standard. Per chapter it lists a short set of checks
+to run in code; each chapter of the standard holds many more numbered requirements, with a level
+for each. Cite the chapter in findings (for example "ASVS V7 Session Management"), and say which
+checks were run for it. The other requirements of that chapter at the target level are
+UNVERIFIED. An ASVS level is met only when every requirement of that level has been checked in
+the standard itself (https://owasp.org/www-project-application-security-verification-standard/).
+Look up an exact requirement number there before quoting one, since numbering changed between
+4.0 and 5.0.
 
 - **V1 Encoding and Sanitization:** output encoding for HTML, attributes, JavaScript, URLs and CSS by context; parameterised queries; no user input in OS commands, templates, LDAP, XPath or file paths; HTML sanitising for rich text; safe parsers for XML (no external entities) and archives.
 - **V2 Validation and Business Logic:** server-side validation of every field against type, range and length (the same limits as the page); business rules (limits, order of steps, amounts) enforced on the server; anti-automation on sensitive flows.
-- **V3 Web Frontend Security:** CSP, framing protection, cookie attributes, `nosniff`, HSTS, Referrer-Policy, safe `postMessage`, no sensitive data in the DOM or local storage, Subresource Integrity for any third-party script, protection against browser caching of sensitive pages.
+- **V3 Web Frontend Security:** CSP, framing protection, cookie attributes, `nosniff`, HSTS, Referrer-Policy, safe `postMessage`, no sensitive data in the DOM or local storage, Subresource Integrity for third-party scripts loaded from a host the app does not control (risk-based: it does not apply to scripts that change by design, which need another control), protection against browser caching of sensitive pages.
 - **V4 API and Web Service:** content-type checks, method restrictions, schema validation, GraphQL depth and cost limits, WebSocket authentication, consistent authorisation across API versions.
 - **V5 File Handling:** size and type limits checked on content, not extension; files stored outside the web root under generated names; uploaded HTML and SVG never served inline from the app origin; archives checked for traversal and size; antivirus where users share files.
 - **V6 Authentication:** password rules (see `nist-800-63b.md`), breached-password checks, MFA available and enforceable, rate limits per account, secure recovery, no default accounts, authentication events logged.

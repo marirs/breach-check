@@ -1,8 +1,10 @@
 # OWASP MASVS 2 (Mobile Application Security Verification Standard)
 
 MASVS groups mobile requirements into eight control groups. The OWASP MASTG
-(https://mas.owasp.org/MASTG/) has the test procedures for each. Cite the group in findings
-(for example "MASVS-STORAGE").
+(https://mas.owasp.org/MASTG/) has the test procedures for each. This file is screening
+guidance: per group, the checks most worth running in code, not every MASVS control or MASTG
+test. Cite the group in findings (for example "MASVS-STORAGE"), say which checks were run, and
+report the rest of the group as UNVERIFIED.
 
 - **MASVS-STORAGE:** no sensitive data in plain files, `UserDefaults`, `SharedPreferences`, SQLite, logs, the clipboard, keyboard caches, screenshots or backups. Tokens in the Keychain or Android Keystore-backed storage; `android:allowBackup` and backup rules reviewed.
 - **MASVS-CRYPTO:** platform crypto APIs, no hard-coded keys, keys generated in the Secure Enclave or Keystore where possible, secure randomness, no deprecated algorithms.

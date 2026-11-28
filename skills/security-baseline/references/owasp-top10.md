@@ -1,7 +1,9 @@
 # OWASP Top 10 lists: web (2025), API (2023), LLM (2025)
 
 Use these as a coverage map: every category is a heading in the report, answered by the
-detailed checks in the other catalogs.
+detailed checks in the other catalogs. The Top 10 lists are awareness documents, not standards
+to pass. A category counts as covered only by the checks actually run for it; say which, and
+mark the category UNVERIFIED when none were run.
 
 ## OWASP Top 10:2025 (web applications)
 

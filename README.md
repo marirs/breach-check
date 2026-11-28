@@ -2,8 +2,11 @@
 
 Two agent skills that check your codebase for security mistakes, with file:line evidence:
 
-- **breach-check** compares your code with the root causes of real, public breaches and reports, for each one, whether your code has the same mistake.
-- **security-baseline** checks your app against OWASP ASVS 5.0, OWASP MASVS, MVSP, NIST SP 800-63B and the OWASP Top 10 lists, plus the behaviour users expect, such as not being able to press Back into the app after logging out.
+- **breach-check** compares your code with the root causes of public breaches and attacks, research demonstrations and recurring failure patterns, and reports for each entry whether the inspected code has the same mistake.
+- **security-baseline** screens your app against the main requirements of OWASP ASVS 5.0, OWASP MASVS, MVSP, NIST SP 800-63B and the OWASP Top 10 lists, plus the behaviour users expect, such as not being able to press Back into the app after logging out.
+
+Both are static, read-only reviews by default. A verdict covers the code and evidence the agent
+inspected; it is not proof that a failure is impossible elsewhere in the deployment.
 
 Both work with Claude Code, OpenAI Codex, Kimi Code and any agent that reads the open `SKILL.md`
 skill format. Every install method below installs both.
@@ -16,11 +19,10 @@ metadata. Apps built with Lovable shipped Supabase tables without row-level secu
 public key in the browser could read every row. The Tea app left a Firebase bucket of ID photos
 open.
 
-AI-written code repeats these mistakes because it copies the patterns that are most common, not
-the ones that are safe. A model that writes a working login page rarely adds a per-account rate
-limit, binds SSO to the issuer, or checks that an uploaded SVG cannot run script. breach-check
-gives the agent a checklist of 96 failure patterns, each tied to named incidents, and makes it
-look for each one in your code.
+AI-written code can repeat these mistakes. A model that writes a working login page does not
+always add a per-account rate limit, bind SSO to the issuer, or check that an uploaded SVG cannot
+run script. breach-check gives the agent a checklist of 96 entries (public incidents, research
+demonstrations and recurring failure patterns) and makes it look for each one in your code.
 
 ## Install
 
@@ -39,6 +41,19 @@ Or copy the skill into your skills folder:
 git clone https://github.com/marirs/breach-check && ./breach-check/install.sh claude
 ```
 
+`install.sh` takes the target first (`claude`, `codex`, `kimi`, `agents` or `all`), then the
+options `--project` and `--force` in any order. Anything else stops it with a usage message and a
+non-zero exit. It refuses to touch a skill folder that already exists and then installs nothing.
+With `--force` it copies every new skill to staging folders first, moves each existing folder to
+`skill-backups/<name>.<timestamp>` beside its skills folder (for example
+`~/.claude/skill-backups/`), and then moves the staged copies into place. If a copy or move
+fails, it rolls back the moves it already made and says so, or names any folder it could not
+restore. To update an install:
+
+```bash
+./breach-check/install.sh claude --force
+```
+
 ### OpenAI Codex
 
 Codex reads skills from `~/.agents/skills` (or `.agents/skills` in a repository):
@@ -47,11 +62,15 @@ Codex reads skills from `~/.agents/skills` (or `.agents/skills` in a repository)
 git clone https://github.com/marirs/breach-check && ./breach-check/install.sh codex
 ```
 
-You can also ask Codex's built-in `$skill-installer` to install `marirs/breach-check`.
+Or ask Codex's built-in skill installer for both skills by path:
+
+```text
+$skill-installer install the skills at skills/breach-check and skills/security-baseline from marirs/breach-check
+```
 
 ### Kimi Code
 
-Kimi Code reads `~/.kimi-code/skills` and `~/.agents/skills`:
+Kimi Code reads `~/.kimi-code/skills` (or `$KIMI_CODE_HOME/skills` when that variable is set, which `install.sh kimi` follows) and `~/.agents/skills`:
 
 ```bash
 git clone https://github.com/marirs/breach-check && ./breach-check/install.sh kimi
@@ -94,9 +113,17 @@ apply, and gives every entry one verdict:
 - **UNCLEAR**, with what would settle it (a deployed setting, a proxy rule, a decision about intended behaviour);
 - **N/A**, when the surface does not exist.
 
-Only AFFECTED and UNCLEAR items come back in chat, ranked by severity. The full report goes to a
-file. The audit is read-only: the skill tells the agent not to change code, run builds or touch
-production data unless you ask.
+The report comes back in chat: AFFECTED and UNCLEAR items ranked by severity, then counts of
+the other verdicts and the scope the agent could not inspect. Entries the agent did not inspect
+are UNCLEAR (not reviewed), never NOT AFFECTED. The entry-by-entry list with evidence comes in
+chat when you ask for it. A full report file is written only when you ask for one, at the path
+you name or in the current project's folder.
+
+The audit is static and read-only: the skill tells the agent not to change code, run builds or
+send requests to a running instance unless you ask. Live checks, such as signing in as two test
+users to try each other's records, run only after you approve the target instance (local or
+test, never production), the test accounts and data, and the actions allowed, including writes
+such as creating test users.
 
 Example finding:
 
@@ -114,7 +141,7 @@ Example finding:
 
 | Breach | What went wrong |
 |---|---|
-| GitLab 2023 | Password reset emails could be sent to an extra address the attacker added |
+| GitLab 2024 | Password reset emails could be sent to an extra address the attacker added |
 | Host-header poisoning | Reset links were built from a request header an attacker can set |
 | Okta 2023, Citrix Bleed 2023 | Session tokens leaked and were reused |
 | Microsoft Storm-0558 2023 | A signing key meant for one purpose was accepted for another |
@@ -155,16 +182,16 @@ Example finding:
 |---|---|
 | Salesloft Drift 2025 | Stored integration tokens were stolen and used to pull customer data |
 | Uber 2022, Codecov 2021 | Credentials were committed to code or CI |
-| CircleCI 2023, tj-actions 2025 | CI secrets leaked through a compromised action |
+| CircleCI 2023, tj-actions 2025 | CI secrets leaked: a stolen engineer session at CircleCI, a compromised action in tj-actions |
 | xz-utils 2024, Shai-Hulud 2025, SAP npm 2026 | Malicious dependencies |
 | SolarWinds 2020 | Release builds were tampered with |
-| LastPass 2022 | Backups were stolen, with weak encryption at rest |
+| LastPass 2022 | Encrypted backups were stolen; old accounts had weak key derivation |
 | EchoLeak 2025, Slack AI 2024 | Hidden instructions in a document made the AI leak data |
 
 ### Full list
 
-All 96 checks, including mobile (iOS and Android), one table per catalog. The catalog entry
-adds what to look for in code.
+All 96 entries, including mobile (iOS and Android), one table per catalog: incidents, research
+demonstrations and failure patterns. The catalog entry adds what to look for in code.
 
 
 #### Sign-in, sessions and account takeover (19)
@@ -173,7 +200,7 @@ Catalog: [`auth-sessions.md`](skills/breach-check/references/auth-sessions.md)
 
 | Breach | What went wrong |
 |---|---|
-| GitLab CVE-2023-7028 (2023) | The password reset accepted an array of emails and mailed the reset link to an unverified, attacker-supplied address as well. |
+| GitLab CVE-2023-7028 (2024) | The password reset accepted an array of emails and mailed the reset link to an unverified, attacker-supplied address as well. |
 | Unicode look-alike resets (several apps, GitHub 2019) | A case-folded or normalised email matched an account and the mail went to the typed address on a look-alike domain. |
 | Host-header reset poisoning (many apps) | Reset and invite links were built from the `Host` or `X-Forwarded-Host` header. |
 | Unauthenticated account setup (many "first run" and invite pages) | A public setup page set the password on any account without one, given only its email. |
@@ -188,7 +215,7 @@ Catalog: [`auth-sessions.md`](skills/breach-check/references/auth-sessions.md)
 | Microsoft Midnight Blizzard (2024) | A password spray hit a legacy test tenant without MFA, then an OAuth app with broad rights. |
 | Uber (2022) | MFA push fatigue, then admin credentials hard-coded in a script. |
 | Instagram reset-code brute force (2019) | Six-digit codes with a per-IP limit fell to many IPs in parallel. |
-| iCloud (2014, widely reported) | A sign-in API without a rate limit allowed password guessing. |
+| iCloud (2014, reported) | A sign-in API without a rate limit was reported to allow password guessing; Apple said the celebrity accounts fell to targeted attacks on user names, passwords and security questions, and did not confirm the API as the cause. |
 | SIM swap (Twitter CEO account, 2019) and MGM help desk (2023) | SMS codes and help-desk resets handed over accounts. |
 | Twitter API enumeration (2022) and user enumeration generally | An endpoint answered whether an email or phone had an account. |
 | Classic CSRF (many apps) | State-changing requests were accepted from other sites. |
@@ -200,18 +227,18 @@ Catalog: [`access-control.md`](skills/breach-check/references/access-control.md)
 | Breach | What went wrong |
 |---|---|
 | Optus (2022), Parler (2021), Peloton (2021) | API endpoints returned records by guessable id with no or weak authorisation (IDOR / BOLA). |
-| Atlassian Confluence CVE-2023-22515 (2023) and ConnectWise ScreenConnect CVE-2024-1709 (2024) | Setup or install paths stayed reachable after setup and created an admin. |
+| Atlassian Confluence CVE-2023-22515 (2023) and ConnectWise ScreenConnect CVE-2024-1709 (2024) | In Confluence, an unauthenticated request changed server configuration to mark setup as incomplete, and the setup pages then created a new administrator; in ScreenConnect, a path trick reached the setup wizard on an installed server and created an administrator. |
 | Next.js middleware bypass CVE-2025-29927 (2025) | Authorisation lived in middleware that an internal request header could skip. |
 | Azure Cosmos DB ChaosDB (2021) and other cross-tenant bugs | One tenant reached another's data through a shared feature. |
 | ChatGPT (2023) | A client-library bug in a shared cache returned other users' data. |
 | Lovable apps without row-level security, CVE-2025-48757 (2025) | Generated apps shipped Supabase tables without RLS policies, so the public anon key in the front end read and wrote every row. |
 | Base44 (Wiz, 2025) | Registration and verification endpoints needed only an app's public id, so anyone could join private apps. |
-| Front-end-only authorisation (common in AI-built apps) | The UI hid admin pages and buttons, but the API behind them checked nothing. |
+| Front-end-only authorisation (a failure pattern in AI-built apps) | The UI hid admin pages and buttons, but the API behind them checked nothing. |
 | GitHub mass assignment (2012) | A form update bound whatever fields were sent, including ownership. |
 | Role escalation (many SaaS) | A user granted a role or permission above their own. |
 | Overbroad read endpoints (dashboards, analytics, pickers) | Aggregate or lookup endpoints returned the whole tenant's records to any role with one coarse permission. |
-| AI assistants reading past the user's rights (Microsoft Copilot oversharing, 2024 reports) | The assistant answered from data the user could not open. |
-| Public share links (exposed Box and Slack links, 2019 onward) | Link holders reached more than the one record, or links never expired. |
+| Overbroad permissions surfaced by AI search (Microsoft 365 Copilot oversharing, 2024 reports) | The assistant respected each user's permissions, but those permissions were wider than intended (content shared with everyone in the organisation, old sharing links), so AI search surfaced files users did not know they could open. |
+| Public share links (Box shared links, Adversis 2019) | Shared links set to open access, some with guessable custom URLs, let anyone who found them read files at more than 90 companies. |
 | Licence and admin consoles (vendor portals) | Any signed-in staff or partner user read other customers' records or secrets. |
 
 #### Injection and untrusted input (16)
@@ -244,21 +271,21 @@ Catalog: [`secrets-supply-ci.md`](skills/breach-check/references/secrets-supply-
 | Breach | What went wrong |
 |---|---|
 | Uber (2022), Toyota T-Connect (2022), Codecov (2021) | Credentials sat in scripts, a public repository for years, or a Docker image. |
-| Secrets in front-end bundles (common in AI-built apps) | Service-role database keys, AI provider keys and payment secret keys shipped in client JavaScript, often through `NEXT_PUBLIC_`/`VITE_` variables. |
+| Secrets in front-end bundles (a failure pattern in AI-built apps) | Service-role database keys, AI provider keys and payment secret keys shipped in client JavaScript, often through `NEXT_PUBLIC_`/`VITE_` variables. |
 | Committed signing seeds | A value in the repo's config became the cookie or token signing key, so anyone with the repo could forge sessions. |
 | Facebook (2019), Twitter (2018), GitHub (2018), Robinhood (2019) | Passwords were written to logs in plain text. |
-| LastPass (2022) | A developer's home machine was compromised and encrypted vault backups were taken; old accounts had weak key-derivation settings. |
+| LastPass (2022) | A DevOps engineer's home computer was compromised and encrypted vault backups were taken; old accounts had weak key-derivation settings. |
 | MongoDB ransom wave (2017), Elasticsearch leaks, DeepSeek ClickHouse (2025) | Databases were reachable from the internet without auth. |
 | Open S3 buckets (Accenture and Verizon, 2017) and Microsoft AI research SAS token (2023) | Storage links or buckets granted far more than intended. |
 | Salesloft Drift (2025) and Heroku/Travis CI GitHub OAuth tokens (2022) | Stored tokens for connected apps were stolen from the integration and used to pull customer data. |
 | Cloudflare (2023) | Tokens exposed in the Okta breach were not rotated, and were used months later. |
 | TLS verification turned off | Clients set "accept invalid certificates" to talk to self-signed appliances, so anyone on the path collected the credentials. |
-| Forged licences (common in self-hosted products) | Offline keys checked with a symmetric key compiled into the binary, or licence server answers not signed. |
+| Forged licences (self-hosted products) | Offline keys checked with a symmetric key compiled into the binary, or licence server answers not signed. |
 | SolarWinds SUNBURST (2020) and 3CX (2023) | The build system or a build input was tampered with and signed releases shipped malware. |
-| xz-utils CVE-2024-3094 (2024), event-stream (2018), ua-parser-js (2021), Shai-Hulud npm worm (2025), SAP npm packages (2026, reported) | A dependency or its maintainer account was compromised. |
+| xz-utils CVE-2024-3094 (2024), event-stream (2018), ua-parser-js (2021), Shai-Hulud npm worm (2025), SAP npm packages (Mini Shai-Hulud, 2026) | A dependency or its maintainer account was compromised. |
 | Slopsquatting (2024-2025 research) | AI assistants suggest package names that do not exist, and attackers register them. |
 | Dependency confusion (Alex Birsan, 2021; PyTorch torchtriton, 2022) | A public package with an internal package's name won the resolver. |
-| Unpatched known flaws (Equifax 2017; SAP NetWeaver and Commerce Cloud 2025-2026) | A known CVE stayed unpatched, and attackers moved within days of the patch. |
+| Unpatched known flaws (Equifax 2017; SAP NetWeaver CVE-2025-31324, 2025; SAP Commerce Cloud CVE-2026-58231, 2026) | A known flaw stayed unpatched for two months (Equifax), or attackers exploited it before the patch (NetWeaver) or within days of it (Commerce Cloud). |
 | CircleCI (2023), tj-actions/changed-files CVE-2025-30066 (2025) | A compromised CI vendor or action read or printed secrets. |
 | Dropbox (2022), SAP "Project Granite" (2026, reported) | Phished or stolen GitHub credentials and tokens gave access to source, and reportedly to change it. |
 
@@ -271,7 +298,7 @@ Catalog: [`ai.md`](skills/breach-check/references/ai.md)
 | EchoLeak, Microsoft 365 Copilot CVE-2025-32711 (2025) and Slack AI (2024) | Hidden instructions in an email or message made the assistant put private data into a link or image URL, which leaked it when rendered. |
 | GitHub MCP "toxic agent flow" (2025) and Supabase MCP (2025) | An agent with tools read an attacker's issue or ticket and used its own rights to leak private repositories or tables. |
 | Amazon Q Developer extension (2025) | A malicious prompt was merged into a released AI tool. |
-| Over-sharing assistants (Copilot oversharing reports, 2024) | The assistant answered from data the user could not open. |
+| Over-sharing assistants (Microsoft 365 Copilot oversharing, 2024 reports) | The assistant showed each user only what they could already open, but overbroad sharing (organisation-wide links, "everyone" groups, stale grants) meant AI search surfaced sensitive files to users who were never meant to have them. |
 | Samsung (2023) | Staff pasted source code into a public chatbot. |
 | Exposed AI runtimes (Ray ShadowRay, 2024; Ollama CVE-2024-37032 "Probllama", 2024) | Model servers without auth were reachable or had path traversal. |
 | Air Canada chatbot ruling (2024) and the dealership chatbot that agreed to a $1 car (2023) | Customers relied on AI output as the company's word. |
@@ -289,11 +316,11 @@ Catalog: [`mobile.md`](skills/breach-check/references/mobile.md)
 | Client-side trust | Premium features, prices, roles or limits decided in the app. |
 | Keys in app binaries (many App Store and Play studies, 2022-2025) | Cloud keys, API secrets and backend admin tokens shipped inside the app. |
 | Insecure local storage | Tokens in `UserDefaults`, `SharedPreferences`, plain SQLite or files, included in backups. |
-| Session replay SDKs (Glassbox, 2019) | SDKs recorded screens including passwords and card fields. |
+| Session replay SDKs (Glassbox, 2019, reported) | SDKs recorded screens including passwords and card fields. |
 | App switcher and screenshots | Sensitive screens visible in the task switcher. |
 | Clipboard (TikTok on iOS 14, 2020) | Apps read the clipboard silently. |
 | TLS validation flaws ("Spinner" study of banking apps, 2017) | Apps pinned a certificate but skipped hostname checks, or trusted all certificates in debug code that shipped. |
-| TikTok Android deep link (CVE-2022-28799) | A deep link loaded any URL into a WebView with a JavaScript bridge, giving account takeover in one click. |
+| TikTok Android deep link (CVE-2022-28799, 2022) | A deep link loaded any URL into a WebView with a JavaScript bridge, giving account takeover in one click. |
 | OAuth through custom URL schemes | Another app registered the same scheme and caught the authorisation code. |
 | StrandHogg (2019) | Task affinity let a malicious app overlay a real app's screen. |
 | Dirty Stream (Microsoft, 2024) | Share targets trusted the file name from a content provider and wrote outside their folder (Xiaomi File Manager, WPS Office). |
@@ -307,9 +334,14 @@ Catalog: [`mobile.md`](skills/breach-check/references/mobile.md)
 
 ## security-baseline
 
-Standards and expected behaviour, checked in code and, when a test instance runs, in a browser.
-Each check gets PASS, FAIL, PARTIAL, PROCESS (a company process the code cannot show) or N/A,
-mapped to the standard it comes from, so the report also answers vendor security questionnaires.
+Standards screening and expected behaviour, checked in code and, only on a test instance you
+approve, in a browser. Each check gets PASS, FAIL, PARTIAL, UNVERIFIED (the evidence is missing,
+and the report names it), PROCESS (a company process the code cannot show, marked "policy
+documented" or "evidence it operates") or N/A, mapped to the chapter or control it comes from.
+The catalogs are screening guidance, not the full standards: the result is not a completed
+standards assessment or an answer to a security questionnaire, and coverage counts only the
+requirements actually checked. For NIST, the agent asks which assurance level (AAL) you target
+instead of inferring it, and says which requirements it assessed.
 
 Ask for it in plain words:
 
@@ -324,32 +356,34 @@ Ask for it in plain words:
 | OWASP ASVS 5.0 | Chapters V1 to V17: encoding, validation, frontend, API, files, authentication, sessions, authorisation, tokens, OAuth and OIDC, cryptography, TLS, configuration, data protection, secure coding, logging, WebRTC |
 | OWASP MASVS 2 | Storage, crypto, auth, network, platform, code, resilience and privacy for iOS and Android |
 | MVSP | All 25 controls, split into what the code can show and what is company process |
-| NIST SP 800-63B-4 | Password length (15 alone, 8 with MFA), no composition rules or forced rotation, blocklists, at most 100 failed attempts, and session timeouts per level (AAL2: 24 hours overall, 1 hour idle; AAL3: 12 hours, 15 minutes) |
+| NIST SP 800-63B-4 | Password length (SHALL: 15 alone, 8 with MFA), no composition rules or forced rotation, blocklists, at most 100 failed attempts, and session timeouts per level (AAL2: SHOULD 24 hours overall, SHOULD 1 hour idle; AAL3: SHALL 12 hours overall, SHOULD 15 minutes idle) |
 | OWASP Top 10 lists | Web Top 10:2025, API Security Top 10 (2023) and Top 10 for LLM Applications (2025), as a coverage map |
 
 The catalogs are in [`skills/security-baseline/references/`](skills/security-baseline/references/).
 
-## Most common in AI-built apps
+## Mistakes to look for first in AI-built apps
 
-From the catalogs, these show up most often in vibe-coded projects:
+From the catalogs, these entries are a good place to start in a vibe-coded project:
 
-1. Database rules left open: Supabase tables without RLS, Firebase in test mode.
-2. Secret keys in the browser bundle: service-role keys, AI provider keys, payment secret keys.
-3. Authorisation only in the UI, with API routes that check nothing.
-4. Records loaded by ID without checking who owns them.
-5. Sign-in with no rate limit per account, no MFA option, and user enumeration in error messages.
-6. Server-side fetches of user-supplied URLs with no block on internal addresses.
-7. File uploads trusted by extension, including SVG served inline.
-8. AI features that render model output as HTML or links, or give the model tools and private data in one context.
-9. Dependencies the model suggested without checking they exist or are the right package.
-10. CI workflows using unpinned third-party actions with broad permissions.
+- Database rules left open: Supabase tables without RLS, Firebase in test mode.
+- Secret keys in the browser bundle: service-role keys, AI provider keys, payment secret keys.
+- Authorisation only in the UI, with API routes that check nothing.
+- Records loaded by ID without checking who owns them.
+- Sign-in with no rate limit per account, no MFA option, and user enumeration in error messages.
+- Server-side fetches of user-supplied URLs with no block on internal addresses.
+- File uploads trusted by extension, including SVG served inline.
+- AI features that render model output as HTML or links, or give the model tools and private data in one context.
+- Dependencies the model suggested without checking they exist or are the right package.
+- CI workflows using unpinned third-party actions with broad permissions.
 
 ## How it works
 
 The skill is a `SKILL.md` with the method and rules, plus six catalogs the agent loads on
 demand, so only the relevant parts take up context. Large projects can be split across
 subagents, one catalog each. Every AFFECTED item must have a concrete path through the code,
-and the agent re-reads it before reporting. Severity reflects real reach: an issue any anonymous
+and the agent re-reads it before reporting. Secrets are found with searches that print only
+file paths and line numbers, or with a scanner whose output is redacted, so no matched value
+appears in the output or the report. Severity reflects real reach: an issue any anonymous
 user can trigger ranks above one that needs an admin or a guessed random ID.
 
 ## Thanks

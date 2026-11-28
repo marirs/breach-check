@@ -2,12 +2,18 @@
 
 MVSP is a vendor-neutral baseline for B2B software, written by security teams at Google,
 Salesforce, Okta, Slack and others, published at https://mvsp.dev under CC0. It has 25 controls
-in four groups. Controls marked *process* are about the company, not the code: report them as
-"process, ask the owner" unless the repository holds the evidence (a policy file, a runbook).
+in four groups; this file follows the current release on that site. Each entry summarises the
+control and the checks worth running, as screening guidance: read the control text on the site
+before claiming it is met, and report a control as checked only for the parts actually checked.
+
+Controls marked *process* are about the company, not the code. Report them as PROCESS with their
+state: "policy documented" when a policy or runbook is in view, "evidence it operates" only when
+records show the process ran (a dated report, a log, training records), and otherwise "ask the
+owner".
 
 ## 1. Business controls
 
-- **1.1 External vulnerability reports** *(process + code)*: a published vulnerability disclosure policy with safe harbour and contact details. Check: `/.well-known/security.txt` and a `SECURITY.md` exist and name a contact.
+- **1.1 External vulnerability reports** *(process + code)*: a published vulnerability disclosure policy that sets the testing scope and gives legal safe harbour and contact details, plus documented procedures to triage and fix reports, replies within a reasonable time, and fixes in line with 3.4. Check: `/.well-known/security.txt` (RFC 9116) or a `SECURITY.md` is evidence of a security contact only. Neither file shows that a policy with scope and safe harbour exists or that reports are handled: report the contact as found, and the policy and its operation as PROCESS unless the policy text (for example the page a `Policy:` line in `security.txt` links to) is in view.
 - **1.2 Customer testing** *(process)*: customers or their delegates may test the product on request, on a production-like environment that holds no production data.
 - **1.3 Self-assessment** *(process)*: an MVSP self-assessment against the latest release, at least yearly.
 - **1.4 External testing** *(process)*: a penetration test by an outside firm at least yearly.
