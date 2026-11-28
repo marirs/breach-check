@@ -107,24 +107,145 @@ Example finding:
 
 ## What it checks
 
-| Catalog | Examples of the incidents behind the checks |
+Every row is one check. The full entry in the catalog adds what to look for in code.
+
+### Sign-in, sessions and account takeover (19)
+
+Catalog: [`auth-sessions.md`](skills/breach-check/references/auth-sessions.md)
+
+| Breach | What went wrong |
 |---|---|
-| Sign-in and sessions | GitLab reset to a second email (2023), Host-header reset poisoning, Okta HAR session tokens (2023), Citrix Bleed (2023), Microsoft Storm-0558 signing key (2023), nOAuth, Okta bcrypt 72-byte bypass (2024), Snowflake (2024), 23andMe (2023), Uber MFA fatigue (2022), Instagram reset-code brute force (2019), SIM swaps |
-| Access control and tenants | Optus (2022), Parler (2021), Peloton (2021), Confluence and ScreenConnect setup bypasses, Next.js middleware bypass (2025), Azure Cosmos DB ChaosDB (2021), ChatGPT cache leak (2023), Lovable missing RLS (2025), Base44 (2025), GitHub mass assignment (2012), front-end-only authorisation |
-| Injection and input | MOVEit SQL injection (2023), NoSQL operator injection, Equifax Struts (2017), Confluence OGNL (2022), Log4Shell (2021), Capital One SSRF (2019), ProxyLogon (2021), Zip Slip, WinRAR (2025), zip bombs and XXE, SVG uploads, British Airways Magecart (2018), polyfill.io (2024), CSV formula injection |
-| Secrets, supply chain and CI | Toyota key on GitHub (2022), Codecov (2021), passwords in logs at Facebook, Twitter and GitHub, LastPass backups (2022), open MongoDB and ClickHouse databases, Microsoft SAS token (2023), Salesloft Drift (2025), keys in front-end bundles, SolarWinds (2020), 3CX (2023), xz-utils (2024), Shai-Hulud npm worm (2025), slopsquatting, tj-actions (2025), Dropbox GitHub phishing (2022) |
-| AI features | EchoLeak in Microsoft 365 Copilot (2025), Slack AI (2024), GitHub MCP and Supabase MCP agent flows (2025), the Amazon Q extension prompt (2025), Replit agent deleting a production database (2025), Ollama "Probllama" (2024), Air Canada chatbot ruling (2024) |
-| Mobile (iOS and Android) | Tea Firebase bucket (2025), open Firebase databases, keys in app binaries, TikTok deep link to WebView (2022), custom-scheme OAuth interception, StrandHogg (2019), Dirty Stream (2024), session-replay SDKs (2019), Grindr and Strava location (2018), XcodeGhost (2015), SpinOk (2023), FORCEDENTRY (2021), libwebp (2023) |
+| GitLab CVE-2023-7028 (2023) | The password reset accepted an array of emails and mailed the reset link to an unverified, attacker-supplied address as well. |
+| Unicode look-alike resets (several apps, GitHub 2019) | A case-folded or normalised email matched an account and the mail went to the typed address on a look-alike domain. |
+| Host-header reset poisoning (many apps) | Reset and invite links were built from the `Host` or `X-Forwarded-Host` header. |
+| Unauthenticated account setup (many "first run" and invite pages) | A public setup page set the password on any account without one, given only its email. |
+| Okta support HAR files (2023) and Citrix Bleed CVE-2023-4966 (2023) | Session tokens leaked (uploaded HAR files, a memory over-read) and were replayed. |
+| CircleCI (2023) | Malware stole an engineer's SSO session cookie, which already carried MFA. |
+| Microsoft Storm-0558 (2023) | A consumer signing key was accepted for enterprise tokens because validation did not bind key to audience and issuer. |
+| nOAuth (Microsoft Entra, 2023) | Apps signed users in by the email claim from a multi-tenant identity provider, which any tenant can set. |
+| OAuth login CSRF and code interception (many apps) | `state` was not bound to the browser, and no PKCE. |
+| Okta AD/LDAP delegated auth (2024) | The cache key was bcrypt over user id, username and password; bcrypt reads only 72 bytes, so long usernames signed in without the right password. |
+| Passkey and WebAuthn replay (various) | A challenge kept in a client-set cookie, no server-side state, sign counter and origin unchecked. |
+| Snowflake (2024) and 23andMe (2023) | Stolen or reused passwords worked on accounts without MFA. |
+| Microsoft Midnight Blizzard (2024) | A password spray hit a legacy test tenant without MFA, then an OAuth app with broad rights. |
+| Uber (2022) | MFA push fatigue, then admin credentials hard-coded in a script. |
+| Instagram reset-code brute force (2019) | Six-digit codes with a per-IP limit fell to many IPs in parallel. |
+| iCloud (2014, widely reported) | A sign-in API without a rate limit allowed password guessing. |
+| SIM swap (Twitter CEO account, 2019) and MGM help desk (2023) | SMS codes and help-desk resets handed over accounts. |
+| Twitter API enumeration (2022) and user enumeration generally | An endpoint answered whether an email or phone had an account. |
+| Classic CSRF (many apps) | State-changing requests were accepted from other sites. |
 
-Each entry is one line of root cause and one line of what to check, for example:
+### Access control and tenant isolation (14)
 
-```text
-- GitLab CVE-2023-7028 (2023): the password reset accepted an array of emails and mailed the
-  reset link to an unverified, attacker-supplied address as well. Check: every reset, invite,
-  magic-link, email-change and setup flow sends only to the stored, verified address ...
-```
+Catalog: [`access-control.md`](skills/breach-check/references/access-control.md)
 
-The catalogs are in [`skills/breach-check/references/`](skills/breach-check/references/).
+| Breach | What went wrong |
+|---|---|
+| Optus (2022), Parler (2021), Peloton (2021) | API endpoints returned records by guessable id with no or weak authorisation (IDOR / BOLA). |
+| Atlassian Confluence CVE-2023-22515 (2023) and ConnectWise ScreenConnect CVE-2024-1709 (2024) | Setup or install paths stayed reachable after setup and created an admin. |
+| Next.js middleware bypass CVE-2025-29927 (2025) | Authorisation lived in middleware that an internal request header could skip. |
+| Azure Cosmos DB ChaosDB (2021) and other cross-tenant bugs | One tenant reached another's data through a shared feature. |
+| ChatGPT (2023) | A client-library bug in a shared cache returned other users' data. |
+| Lovable apps without row-level security, CVE-2025-48757 (2025) | Generated apps shipped Supabase tables without RLS policies, so the public anon key in the front end read and wrote every row. |
+| Base44 (Wiz, 2025) | Registration and verification endpoints needed only an app's public id, so anyone could join private apps. |
+| Front-end-only authorisation (common in AI-built apps) | The UI hid admin pages and buttons, but the API behind them checked nothing. |
+| GitHub mass assignment (2012) | A form update bound whatever fields were sent, including ownership. |
+| Role escalation (many SaaS) | A user granted a role or permission above their own. |
+| Overbroad read endpoints (dashboards, analytics, pickers) | Aggregate or lookup endpoints returned the whole tenant's records to any role with one coarse permission. |
+| AI assistants reading past the user's rights (Microsoft Copilot oversharing, 2024 reports) | The assistant answered from data the user could not open. |
+| Public share links (exposed Box and Slack links, 2019 onward) | Link holders reached more than the one record, or links never expired. |
+| Licence and admin consoles (vendor portals) | Any signed-in staff or partner user read other customers' records or secrets. |
+
+### Injection and untrusted input (16)
+
+Catalog: [`injection-input.md`](skills/breach-check/references/injection-input.md)
+
+| Breach | What went wrong |
+|---|---|
+| MOVEit Transfer CVE-2023-34362 (2023) | SQL injection in a web endpoint. |
+| NoSQL operator injection (many Node and Mongo apps) | Request JSON reached a Mongo filter as a document (`{"$ne": null}`), or user text reached `$regex` or `$where`. |
+| Equifax (2017, Apache Struts CVE-2017-5638) and Confluence CVE-2022-26134 (2022) | Input was evaluated as an expression (OGNL). |
+| Log4Shell CVE-2021-44228 (2021) | Logged text was interpreted. |
+| SIEM and CEF field injection | User-controlled names written unescaped into CEF, LEEF or syslog lines forged fields in the customer's SOC. |
+| Capital One (2019) and Exchange ProxyLogon CVE-2021-26855 (2021) | The server fetched an attacker-chosen URL and reached internal services or cloud metadata (SSRF). |
+| Secrets sent to a changed host | Editing an integration's base URL and pressing Test sent the stored secret to the new host. |
+| Fortinet CVE-2018-13379 (2018), Zip Slip (2018), WinRAR CVE-2025-8088 (2025) | File names from users or archives escaped the intended folder. |
+| Zip bombs and XXE in Office files (many parsers) | A small DOCX or XLSX expanded to gigabytes, or XML resolved external entities. |
+| Stored XSS (MySpace Samy worm, 2005; many SaaS since) | Saved text ran as script for other users. |
+| SVG uploads as XSS (many CMS and SaaS) | An uploaded SVG logo served inline from the app origin ran script with the viewer's session. |
+| `javascript:` links | A URL field from an outside party rendered as a link. |
+| British Airways (2018) and polyfill.io (2024) | A third-party script was changed and skimmed users. |
+| CSV formula injection (many exports) | Exported cells starting with `=`, `+`, `-`, `@` ran as formulas in Excel. |
+| Email header injection | CR/LF in a name or subject added headers or recipients. |
+| Heartbleed (2014), Cloudbleed (2017) | Memory-unsafe parsing leaked memory. |
+
+### Secrets, supply chain and CI (18)
+
+Catalog: [`secrets-supply-ci.md`](skills/breach-check/references/secrets-supply-ci.md)
+
+| Breach | What went wrong |
+|---|---|
+| Uber (2022), Toyota T-Connect (2022), Codecov (2021) | Credentials sat in scripts, a public repository for years, or a Docker image. |
+| Secrets in front-end bundles (common in AI-built apps) | Service-role database keys, AI provider keys and payment secret keys shipped in client JavaScript, often through `NEXT_PUBLIC_`/`VITE_` variables. |
+| Committed signing seeds | A value in the repo's config became the cookie or token signing key, so anyone with the repo could forge sessions. |
+| Facebook (2019), Twitter (2018), GitHub (2018), Robinhood (2019) | Passwords were written to logs in plain text. |
+| LastPass (2022) | A developer's home machine was compromised and encrypted vault backups were taken; old accounts had weak key-derivation settings. |
+| MongoDB ransom wave (2017), Elasticsearch leaks, DeepSeek ClickHouse (2025) | Databases were reachable from the internet without auth. |
+| Open S3 buckets (Accenture and Verizon, 2017) and Microsoft AI research SAS token (2023) | Storage links or buckets granted far more than intended. |
+| Salesloft Drift (2025) and Heroku/Travis CI GitHub OAuth tokens (2022) | Stored tokens for connected apps were stolen from the integration and used to pull customer data. |
+| Cloudflare (2023) | Tokens exposed in the Okta breach were not rotated, and were used months later. |
+| TLS verification turned off | Clients set "accept invalid certificates" to talk to self-signed appliances, so anyone on the path collected the credentials. |
+| Forged licences (common in self-hosted products) | Offline keys checked with a symmetric key compiled into the binary, or licence server answers not signed. |
+| SolarWinds SUNBURST (2020) and 3CX (2023) | The build system or a build input was tampered with and signed releases shipped malware. |
+| xz-utils CVE-2024-3094 (2024), event-stream (2018), ua-parser-js (2021), Shai-Hulud npm worm (2025), SAP npm packages (2026, reported) | A dependency or its maintainer account was compromised. |
+| Slopsquatting (2024-2025 research) | AI assistants suggest package names that do not exist, and attackers register them. |
+| Dependency confusion (Alex Birsan, 2021; PyTorch torchtriton, 2022) | A public package with an internal package's name won the resolver. |
+| Unpatched known flaws (Equifax 2017; SAP NetWeaver and Commerce Cloud 2025-2026) | A known CVE stayed unpatched, and attackers moved within days of the patch. |
+| CircleCI (2023), tj-actions/changed-files CVE-2025-30066 (2025) | A compromised CI vendor or action read or printed secrets. |
+| Dropbox (2022), SAP "Project Granite" (2026, reported) | Phished or stolen GitHub credentials and tokens gave access to source, and reportedly to change it. |
+
+### AI features (8)
+
+Catalog: [`ai.md`](skills/breach-check/references/ai.md)
+
+| Breach | What went wrong |
+|---|---|
+| EchoLeak, Microsoft 365 Copilot CVE-2025-32711 (2025) and Slack AI (2024) | Hidden instructions in an email or message made the assistant put private data into a link or image URL, which leaked it when rendered. |
+| GitHub MCP "toxic agent flow" (2025) and Supabase MCP (2025) | An agent with tools read an attacker's issue or ticket and used its own rights to leak private repositories or tables. |
+| Amazon Q Developer extension (2025) | A malicious prompt was merged into a released AI tool. |
+| Over-sharing assistants (Copilot oversharing reports, 2024) | The assistant answered from data the user could not open. |
+| Samsung (2023) | Staff pasted source code into a public chatbot. |
+| Exposed AI runtimes (Ray ShadowRay, 2024; Ollama CVE-2024-37032 "Probllama", 2024) | Model servers without auth were reachable or had path traversal. |
+| Air Canada chatbot ruling (2024) and the dealership chatbot that agreed to a $1 car (2023) | Customers relied on AI output as the company's word. |
+| Replit agent deletes a production database (2025) | An AI coding agent with production credentials ran destructive commands during a code freeze. |
+
+### Mobile apps (iOS and Android) (21)
+
+Catalog: [`mobile.md`](skills/breach-check/references/mobile.md)
+
+| Breach | What went wrong |
+|---|---|
+| Tea dating-safety app (2025) | A Firebase storage bucket was open, and users' ID photos and selfies were downloaded. |
+| Firebase misconfiguration at scale (thousands of apps, 2020 and 2024 studies) | Databases readable or writable without auth. |
+| Mobile API IDOR (Peloton 2021, Optus 2022) | The mobile API trusted ids from the app. |
+| Client-side trust | Premium features, prices, roles or limits decided in the app. |
+| Keys in app binaries (many App Store and Play studies, 2022-2025) | Cloud keys, API secrets and backend admin tokens shipped inside the app. |
+| Insecure local storage | Tokens in `UserDefaults`, `SharedPreferences`, plain SQLite or files, included in backups. |
+| Session replay SDKs (Glassbox, 2019) | SDKs recorded screens including passwords and card fields. |
+| App switcher and screenshots | Sensitive screens visible in the task switcher. |
+| Clipboard (TikTok on iOS 14, 2020) | Apps read the clipboard silently. |
+| TLS validation flaws ("Spinner" study of banking apps, 2017) | Apps pinned a certificate but skipped hostname checks, or trusted all certificates in debug code that shipped. |
+| TikTok Android deep link (CVE-2022-28799) | A deep link loaded any URL into a WebView with a JavaScript bridge, giving account takeover in one click. |
+| OAuth through custom URL schemes | Another app registered the same scheme and caught the authorisation code. |
+| StrandHogg (2019) | Task affinity let a malicious app overlay a real app's screen. |
+| Dirty Stream (Microsoft, 2024) | Share targets trusted the file name from a content provider and wrote outside their folder (Xiaomi File Manager, WPS Office). |
+| Accessibility and overlay abuse (banking trojans such as Cerberus and FluBot) | Malware read screens or drew over the app. |
+| Boolean biometric checks | `LAContext.evaluatePolicy` or `BiometricPrompt` results used as a plain yes/no, which Frida flips. |
+| Push notification content | Codes and personal data in push payloads show on lock screens and pass through Apple and Google, which governments can request (2023 disclosures). |
+| Grindr (2018) and Strava heatmap (2018) | Precise or aggregate location exposed users and military bases. |
+| GoodRx and BetterHelp (FTC, 2023) | Health data went to advertising SDKs. |
+| XcodeGhost (2015), SpinOk (2023), Goldoson (2023) | A trojaned build tool or SDK put malware into many apps. |
+| WhatsApp CVE-2019-3568 (2019), FORCEDENTRY (2021), BLASTPASS and libwebp CVE-2023-4863 (2023) | Zero-click exploits in media and message parsing. |
 
 ## Most common in AI-built apps
 
