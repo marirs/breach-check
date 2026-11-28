@@ -107,9 +107,64 @@ Example finding:
 
 ## What it checks
 
-Every row is one check. The full entry in the catalog adds what to look for in code.
+### Sign-in and sessions
 
-### Sign-in, sessions and account takeover (19)
+| Breach | What went wrong |
+|---|---|
+| GitLab 2023 | Password reset emails could be sent to an extra address the attacker added |
+| Host-header poisoning | Reset links were built from a request header an attacker can set |
+| Okta 2023, Citrix Bleed 2023 | Session tokens leaked and were reused |
+| Microsoft Storm-0558 2023 | A signing key meant for one purpose was accepted for another |
+| Snowflake 2024, 23andMe 2023 | Reused stolen passwords worked on accounts without MFA |
+| Uber 2022 | Repeated MFA prompts wore the victim down; covers one-time-code guessing and reuse |
+| Classic CSRF | Settings changed by a forged request from another site |
+
+### Access control and tenant isolation
+
+| Breach | What went wrong |
+|---|---|
+| Optus 2022, Parler 2021, Peloton 2021 | Records fetched by guessable ID without checking ownership |
+| Confluence 2023 | Setup could be re-run to create a new admin |
+| Azure Cosmos DB ChaosDB 2021 | One customer reached another customer's data |
+| GitHub 2012 mass assignment | A form quietly set fields like role or site |
+| Role escalation | A user granted a role higher than their own |
+| Public share links | A link reached more than the one record it was for |
+
+### Injection and untrusted input
+
+| Breach | What went wrong |
+|---|---|
+| MOVEit 2023 | SQL injection |
+| NoSQL injection | Mongo query operators smuggled in through user input |
+| Confluence 2022 | User text run as a template |
+| Capital One 2019, Exchange ProxyLogon 2021 | The server fetched internal URLs on an attacker's behalf |
+| Zip Slip, path traversal | File names escaped the upload folder |
+| XXE, zip bombs | Malicious Office files in imports |
+| Log4Shell 2021 | Attacker text in logs was interpreted |
+| Stored XSS | Saved text ran as script in other users' browsers |
+| British Airways 2018, polyfill.io 2024 | Third-party scripts were tampered with |
+| Spreadsheet export injection | Exported cells ran as formulas in Excel |
+| Email header injection | Line breaks in a name or subject added extra mail headers |
+
+### Secrets, supply chain and AI
+
+| Breach | What went wrong |
+|---|---|
+| Salesloft Drift 2025 | Stored integration tokens were stolen and used to pull customer data |
+| Uber 2022, Codecov 2021 | Credentials were committed to code or CI |
+| CircleCI 2023, tj-actions 2025 | CI secrets leaked through a compromised action |
+| xz-utils 2024, Shai-Hulud 2025, SAP npm 2026 | Malicious dependencies |
+| SolarWinds 2020 | Release builds were tampered with |
+| LastPass 2022 | Backups were stolen, with weak encryption at rest |
+| EchoLeak 2025, Slack AI 2024 | Hidden instructions in a document made the AI leak data |
+
+### Full list
+
+All 96 checks, including mobile (iOS and Android), one table per catalog. The catalog entry
+adds what to look for in code.
+
+
+#### Sign-in, sessions and account takeover (19)
 
 Catalog: [`auth-sessions.md`](skills/breach-check/references/auth-sessions.md)
 
@@ -135,7 +190,7 @@ Catalog: [`auth-sessions.md`](skills/breach-check/references/auth-sessions.md)
 | Twitter API enumeration (2022) and user enumeration generally | An endpoint answered whether an email or phone had an account. |
 | Classic CSRF (many apps) | State-changing requests were accepted from other sites. |
 
-### Access control and tenant isolation (14)
+#### Access control and tenant isolation (14)
 
 Catalog: [`access-control.md`](skills/breach-check/references/access-control.md)
 
@@ -156,7 +211,7 @@ Catalog: [`access-control.md`](skills/breach-check/references/access-control.md)
 | Public share links (exposed Box and Slack links, 2019 onward) | Link holders reached more than the one record, or links never expired. |
 | Licence and admin consoles (vendor portals) | Any signed-in staff or partner user read other customers' records or secrets. |
 
-### Injection and untrusted input (16)
+#### Injection and untrusted input (16)
 
 Catalog: [`injection-input.md`](skills/breach-check/references/injection-input.md)
 
@@ -179,7 +234,7 @@ Catalog: [`injection-input.md`](skills/breach-check/references/injection-input.m
 | Email header injection | CR/LF in a name or subject added headers or recipients. |
 | Heartbleed (2014), Cloudbleed (2017) | Memory-unsafe parsing leaked memory. |
 
-### Secrets, supply chain and CI (18)
+#### Secrets, supply chain and CI (18)
 
 Catalog: [`secrets-supply-ci.md`](skills/breach-check/references/secrets-supply-ci.md)
 
@@ -204,7 +259,7 @@ Catalog: [`secrets-supply-ci.md`](skills/breach-check/references/secrets-supply-
 | CircleCI (2023), tj-actions/changed-files CVE-2025-30066 (2025) | A compromised CI vendor or action read or printed secrets. |
 | Dropbox (2022), SAP "Project Granite" (2026, reported) | Phished or stolen GitHub credentials and tokens gave access to source, and reportedly to change it. |
 
-### AI features (8)
+#### AI features (8)
 
 Catalog: [`ai.md`](skills/breach-check/references/ai.md)
 
@@ -219,7 +274,7 @@ Catalog: [`ai.md`](skills/breach-check/references/ai.md)
 | Air Canada chatbot ruling (2024) and the dealership chatbot that agreed to a $1 car (2023) | Customers relied on AI output as the company's word. |
 | Replit agent deletes a production database (2025) | An AI coding agent with production credentials ran destructive commands during a code freeze. |
 
-### Mobile apps (iOS and Android) (21)
+#### Mobile apps (iOS and Android) (21)
 
 Catalog: [`mobile.md`](skills/breach-check/references/mobile.md)
 
