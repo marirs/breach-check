@@ -1,10 +1,24 @@
 {
   "name": "breach-check",
-  "version": "1.0.0",
-  "description": "Checks a codebase against the root causes of real past breaches, with file:line verdicts. Web, API, auth, multi-tenant, injection, secrets, supply chain, CI, AI features and iOS/Android apps.",
-  "author": { "name": "marirs" },
+  "version": "1.1.0",
+  "description": "Two security skills: breach-check audits code against the root causes of real past breaches, and security-baseline checks it against OWASP ASVS, MASVS, MVSP, NIST 800-63B and the OWASP Top 10 lists, including browser and session behaviour. File:line verdicts.",
+  "author": {
+    "name": "marirs"
+  },
   "homepage": "https://github.com/marirs/breach-check",
   "repository": "https://github.com/marirs/breach-check",
   "license": "MIT",
-  "keywords": ["security", "appsec", "breaches", "vibe-coding", "code-review", "mobile-security", "ai-security"]
+  "keywords": [
+    "security",
+    "appsec",
+    "breaches",
+    "vibe-coding",
+    "code-review",
+    "mobile-security",
+    "ai-security",
+    "owasp-asvs",
+    "masvs",
+    "mvsp",
+    "nist"
+  ]
 }

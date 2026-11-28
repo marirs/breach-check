@@ -1,10 +1,12 @@
 # breach-check
 
-An agent skill that checks your codebase against the root causes of real, public breaches and
-reports, for each one, whether your code has the same mistake, with file:line evidence.
+Two agent skills that check your codebase for security mistakes, with file:line evidence:
 
-It works with Claude Code, OpenAI Codex, Kimi Code and any agent that reads the open `SKILL.md`
-skill format.
+- **breach-check** compares your code with the root causes of real, public breaches and reports, for each one, whether your code has the same mistake.
+- **security-baseline** checks your app against OWASP ASVS 5.0, OWASP MASVS, MVSP, NIST SP 800-63B and the OWASP Top 10 lists, plus the behaviour users expect, such as not being able to press Back into the app after logging out.
+
+Both work with Claude Code, OpenAI Codex, Kimi Code and any agent that reads the open `SKILL.md`
+skill format. Every install method below installs both.
 
 ## Why
 
@@ -79,9 +81,10 @@ Ask in plain words:
 - "Could the Salesloft Drift token theft happen to us?"
 - "Run breach-check on the API and the mobile app."
 
-In Claude Code you can also call it directly: `/breach-check:breach-check` when installed as a
-plugin, or `/breach-check` when copied into `~/.claude/skills`. In Kimi Code it is
-`/skill:breach-check`.
+In Claude Code you can also call them directly: `/breach-check:breach-check` and
+`/breach-check:security-baseline` when installed as a plugin, or `/breach-check` and
+`/security-baseline` when copied into `~/.claude/skills`. In Kimi Code they are
+`/skill:breach-check` and `/skill:security-baseline`.
 
 The agent maps the project (web, API, mobile, AI features, CI), loads only the catalogs that
 apply, and gives every entry one verdict:
@@ -105,7 +108,7 @@ Example finding:
   Fix (for the owner to decide): build emailed links from a configured public origin.
 ```
 
-## What it checks
+## breach-check: what it checks
 
 ### Sign-in and sessions
 
@@ -301,6 +304,29 @@ Catalog: [`mobile.md`](skills/breach-check/references/mobile.md)
 | GoodRx and BetterHelp (FTC, 2023) | Health data went to advertising SDKs. |
 | XcodeGhost (2015), SpinOk (2023), Goldoson (2023) | A trojaned build tool or SDK put malware into many apps. |
 | WhatsApp CVE-2019-3568 (2019), FORCEDENTRY (2021), BLASTPASS and libwebp CVE-2023-4863 (2023) | Zero-click exploits in media and message parsing. |
+
+## security-baseline
+
+Standards and expected behaviour, checked in code and, when a test instance runs, in a browser.
+Each check gets PASS, FAIL, PARTIAL, PROCESS (a company process the code cannot show) or N/A,
+mapped to the standard it comes from, so the report also answers vendor security questionnaires.
+
+Ask for it in plain words:
+
+- "Run a security baseline on this app at ASVS level 2."
+- "Can someone press Back into the app after logging out?"
+- "Check us against MVSP before the customer's security review."
+
+| Catalog | What it checks |
+|---|---|
+| Browser and session behaviour | Back button after logout and after sign-in, `Cache-Control: no-store` on signed-in pages, the back-forward cache, logout across tabs and devices, sessions ended on password reset, idle and absolute timeouts, session id rotation, remember-me tokens, cookie flags, `autocomplete` on password and code fields, security headers, clickjacking, error pages, debug surfaces and source maps, HTTP methods, open redirects, CORS, `security.txt`, rate limits, account recovery |
+| OWASP ASVS 5.0 | Chapters V1 to V17: encoding, validation, frontend, API, files, authentication, sessions, authorisation, tokens, OAuth and OIDC, cryptography, TLS, configuration, data protection, secure coding, logging, WebRTC |
+| OWASP MASVS 2 | Storage, crypto, auth, network, platform, code, resilience and privacy for iOS and Android |
+| MVSP | All 25 controls, split into what the code can show and what is company process |
+| NIST SP 800-63B-4 | Password length (15 alone, 8 with MFA), no composition rules or forced rotation, blocklists, at most 100 failed attempts, and session timeouts per level (AAL2: 24 hours overall, 1 hour idle; AAL3: 12 hours, 15 minutes) |
+| OWASP Top 10 lists | Web Top 10:2025, API Security Top 10 (2023) and Top 10 for LLM Applications (2025), as a coverage map |
+
+The catalogs are in [`skills/security-baseline/references/`](skills/security-baseline/references/).
 
 ## Most common in AI-built apps
 

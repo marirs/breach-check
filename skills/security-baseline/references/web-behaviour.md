@@ -1,0 +1,66 @@
+# Browser and session behaviour
+
+Each check has a code check (read the source) and a live check (run it in a browser against a
+running instance). Run the live check when the app can be started locally or a test instance
+exists, with test accounts only.
+
+## Logout, back button and caching
+
+- **Back button after logout.** After logout, pressing Back must not show any signed-in page, from the network or from the cache.
+  - Code: signed-in responses send `Cache-Control: no-store` (and `Pragma: no-cache` for old proxies). Logout clears the session on the server, not only the cookie.
+  - Live: sign in, open two signed-in pages, log out, press Back twice and reload. Every view shows the sign-in page or a "signed out" page. In devtools, the back-forward cache (bfcache) must not restore a signed-in page; a `pageshow` handler with `event.persisted` re-checks the session if the page relies on bfcache being off.
+- **Back button after sign-in.** After signing in, pressing Back must not show the sign-in form with the typed email and password still in it, and must not resubmit it.
+  - Code: the sign-in POST answers with a redirect (POST, redirect, GET); the sign-in page sends `no-store`.
+  - Live: sign in, press Back: the form is empty, and reloading does not resend credentials.
+- **Back button after a sensitive action.** Back after a payment, password change, MFA setup or export must not resubmit the action or show the secret again (TOTP seed, recovery codes, API keys).
+  - Code: one-time secrets are shown once from a POST response with `no-store`; actions use POST, redirect, GET.
+- **Shared and public computers.** Signed-in pages, downloads and API responses carrying personal data are not stored by the browser or any proxy.
+  - Code: `Cache-Control: no-store` on signed-in HTML and JSON; `private` at least on downloads; CDN rules never cache responses that set or depend on a session cookie.
+- **Other tabs and devices.** Logout ends the session everywhere it should: other tabs of the same browser show signed-out on their next request (and ideally at once, through a `storage` or BroadcastChannel event); "sign out everywhere" and a password change end other devices' sessions.
+- **Session after password reset.** A completed password reset ends existing sessions and remembered-device tokens.
+
+## Session lifetime
+
+- **Idle and absolute timeouts** are enforced on the server, not only by a timer in the page. Values follow the product's risk (see `nist-800-63b.md` for the NIST figures).
+  - Live: sign in, leave the tab idle past the idle timeout, then make a request: it is refused and the page goes to sign-in.
+- **Session id rotation** on sign-in, MFA completion and privilege change (no session fixation).
+  - Live: note the session cookie before sign-in, sign in, compare: it changed.
+- **Remember me** issues a separate long-lived token that is single use, rotated on use, revocable and bound to the account; it never extends the normal session cookie silently.
+- **Concurrent sessions** are visible to the user (list of devices) and revocable.
+
+## Cookies
+
+- Session cookies have `HttpOnly`, `Secure`, `SameSite=Lax` or `Strict`, a narrow `Path`, no `Domain` wider than needed, and the `__Host-` prefix where the app can use it.
+- No session or personal data in `localStorage` or `sessionStorage`, where any injected script can read it.
+
+## Forms and fields
+
+- Password fields use `autocomplete="current-password"` on sign-in and `autocomplete="new-password"` on sign-up and change, so password managers work and do not fill the wrong field. One-time code fields use `autocomplete="one-time-code"`.
+- Sensitive fields (card numbers, secrets shown once) are not kept by the browser's form history.
+- Pasting into password and code fields is allowed.
+
+## Responses and headers
+
+- **Security headers** on HTML responses: `Strict-Transport-Security` (with a long max-age, and `includeSubDomains` when every subdomain is HTTPS), a `Content-Security-Policy` without `unsafe-inline` for scripts, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` or stricter, `frame-ancestors 'none'` (or `X-Frame-Options: DENY`) unless framing is a feature, and a `Permissions-Policy` that turns off what the app does not use.
+  - Live: `curl -sI` the sign-in page and a signed-in page, and check each header.
+- **Clickjacking.** Signed-in pages cannot be framed by another origin.
+  - Live: load the page in an iframe from another origin: it refuses.
+- **Error pages** show no stack traces, framework versions, SQL, file paths or internal hostnames, in production mode, for 404, 405, 500 and malformed input.
+- **Debug and admin surfaces** are off in production: framework debug pages, source maps on public assets, `/actuator`, `/debug`, `/metrics`, GraphQL introspection, Swagger UI with live credentials, directory listings.
+- **HTTP methods.** Only the methods the app uses are accepted; `TRACE` is off; state changes never happen on GET.
+- **Open redirects.** `next`, `return_to` and `redirect_uri` parameters accept only relative paths or allowlisted hosts.
+  - Live: sign in with `?next=https://example.org`: it stays on the app.
+- **CORS.** No `Access-Control-Allow-Origin` reflecting any origin together with `Allow-Credentials: true`; preflight is answered only for listed origins.
+- **`security.txt`** at `/.well-known/security.txt` names a contact for vulnerability reports (MVSP 1.1).
+
+## Rate limits and abuse
+
+- Every endpoint that checks a password, code or token (sign-in, MFA, reset, invite acceptance, API key use, portal codes) has limits per account and per IP, and the limit survives a restart.
+- Expensive endpoints (exports, reports, AI calls, search, uploads) have per-user limits and size caps (OWASP API4).
+- Sign-up and contact forms resist automated abuse (proof of work, CAPTCHA or rate limits), and never confirm whether an email has an account.
+
+## Account recovery
+
+- Recovery and reset tokens are single use, expire in minutes to an hour, are stored hashed, and are invalidated when a new one is issued or the password changes.
+- Changing the account email or MFA notifies the old address and needs re-authentication.
+- Support and admin resets are logged, notify the user, and need a role higher than the target's.

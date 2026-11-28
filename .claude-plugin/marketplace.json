@@ -3,12 +3,12 @@
   "owner": {
     "name": "marirs"
   },
-  "description": "breach-check: audit code against the root causes of real past breaches.",
+  "description": "breach-check and security-baseline: audit code against real past breaches and against OWASP, MVSP and NIST baselines.",
   "plugins": [
     {
       "name": "breach-check",
       "source": "./",
-      "description": "Checks a codebase against the root causes of real past breaches, with file:line verdicts."
+      "description": "breach-check (real breaches) and security-baseline (OWASP ASVS, MASVS, MVSP, NIST 800-63B, OWASP Top 10), with file:line verdicts."
     }
   ]
 }
