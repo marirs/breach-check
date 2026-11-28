@@ -1,0 +1,10 @@
+{
+  "name": "breach-check",
+  "version": "1.0.0",
+  "description": "Checks a codebase against the root causes of real past breaches, with file:line verdicts. Web, API, auth, multi-tenant, injection, secrets, supply chain, CI, AI features and iOS/Android apps.",
+  "author": { "name": "marirs" },
+  "homepage": "https://github.com/marirs/breach-check",
+  "repository": "https://github.com/marirs/breach-check",
+  "license": "MIT",
+  "keywords": ["security", "appsec", "breaches", "vibe-coding", "code-review", "mobile-security", "ai-security"]
+}

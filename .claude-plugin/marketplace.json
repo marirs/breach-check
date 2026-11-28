@@ -1,0 +1,14 @@
+{
+  "name": "breach-check",
+  "owner": {
+    "name": "marirs"
+  },
+  "description": "breach-check: audit code against the root causes of real past breaches.",
+  "plugins": [
+    {
+      "name": "breach-check",
+      "source": "./",
+      "description": "Checks a codebase against the root causes of real past breaches, with file:line verdicts."
+    }
+  ]
+}
