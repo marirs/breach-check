@@ -36,8 +36,9 @@ Load only the catalogs that match the project's surfaces:
      - **UNCLEAR**: what would settle it (a deployed config value, a proxy rule, an owner decision about intended behaviour).
      - **N/A**: only when the surface does not exist (no mobile app, no AI feature).
 4. **Settle deployment questions.** Many findings turn on what is deployed: whether a key in the repo is the one in production, whether a proxy forwards unknown hosts, whether accounts are sitting in a setup state. Check these read-only on the hosts (compare hashes, count rows) without printing secrets or personal data, and only with the owner's yes for production.
-5. **Verify before reporting.** Re-read the code for every AFFECTED item yourself. Drop anything that needs an ability the attacker does not have, or that a guard higher up already stops.
-6. **Report.** Write the full report to the scratchpad, one section per entry. In chat, list only AFFECTED and UNCLEAR items, ranked by severity, each with file:line, one line of impact, and the fix as a question for the owner. Call out anything live and exploitable today first, with the smallest safe stopgap.
+5. **Confirm access-control findings live, with two accounts.** When a local or test instance runs, create two test users (in two tenants too, for a multi-tenant app). As user B, request user A's records by ID through the UI routes, the API and any public database key the front end ships (Supabase anon key, Firebase config). Any row of A's that B can read or change is AFFECTED, whatever the code review said. Use test accounts and test data only.
+6. **Verify before reporting.** Re-read the code for every AFFECTED item yourself. Drop anything that needs an ability the attacker does not have, or that a guard higher up already stops.
+7. **Report.** Write the full report to the scratchpad, one section per entry. In chat, list only AFFECTED and UNCLEAR items, ranked by severity, each with file:line, one line of impact, and the fix as a question for the owner. Call out anything live and exploitable today first, with the smallest safe stopgap.
 
 ## Rules
 

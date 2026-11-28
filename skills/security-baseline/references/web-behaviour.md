@@ -28,6 +28,13 @@ exists, with test accounts only.
 - **Remember me** issues a separate long-lived token that is single use, rotated on use, revocable and bound to the account; it never extends the normal session cookie silently.
 - **Concurrent sessions** are visible to the user (list of devices) and revocable.
 
+## Cross-account access (two-account test)
+
+- **Another user's records.** Create two test users, A and B (and two tenants or sites for a multi-tenant app). As B, request A's records by ID: page URLs, API routes, downloads and exports, and through any public database key the front end ships (Supabase anon key, Firebase config). Every request is refused or returns only B's data.
+  - Code: every lookup by ID filters by the caller's tenant and ownership on the server (ASVS V8, OWASP API1); row-level security policies exist for every table the browser can reach.
+  - Live: copy a record URL or API call from A's session and replay it with B's session cookie or token; repeat with no session at all.
+- **Another user's actions.** As B, try A's state-changing actions (edit, delete, approve, invite) by replaying A's requests with B's session: refused.
+
 ## Cookies
 
 - Session cookies have `HttpOnly`, `Secure`, `SameSite=Lax` or `Strict`, a narrow `Path`, no `Domain` wider than needed, and the `__Host-` prefix where the app can use it.

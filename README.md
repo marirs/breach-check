@@ -315,6 +315,7 @@ Ask for it in plain words:
 
 - "Run a security baseline on this app at ASVS level 2."
 - "Can someone press Back into the app after logging out?"
+- "Sign in as two users and check neither can read the other's records."
 - "Check us against MVSP before the customer's security review."
 
 | Catalog | What it checks |
@@ -350,6 +351,10 @@ demand, so only the relevant parts take up context. Large projects can be split 
 subagents, one catalog each. Every AFFECTED item must have a concrete path through the code,
 and the agent re-reads it before reporting. Severity reflects real reach: an issue any anonymous
 user can trigger ranks above one that needs an admin or a guessed random ID.
+
+## Thanks
+
+The two-account check (sign in as a second user and try to read the first user's rows) comes from a suggestion by Michael Sosa.
 
 ## Contributing
 
