@@ -113,11 +113,20 @@ apply, and gives every entry one verdict:
 - **UNCLEAR**, with what would settle it (a deployed setting, a proxy rule, a decision about intended behaviour);
 - **N/A**, when the surface does not exist.
 
-The report comes back in chat: AFFECTED and UNCLEAR items ranked by severity, then counts of
-the other verdicts and the scope the agent could not inspect. Entries the agent did not inspect
-are UNCLEAR (not reviewed), never NOT AFFECTED. The entry-by-entry list with evidence comes in
-chat when you ask for it. A full report file is written only when you ask for one, at the path
-you name or in the current project's folder.
+Before an item is reported as AFFECTED, a second agent that did not find it tries to disprove
+it from the code (an agent that cannot start subagents does a second pass from the entry point
+instead, and marks those items "self-verified"). Only items that survive keep a severity. Items
+it disproves are listed with the guard that stops them, and items it cannot settle become
+UNCLEAR with the one fact that would decide them. Access seen in an approved live check stays
+AFFECTED even when the code path is not found.
+
+The report comes back in chat: AFFECTED items ranked by severity, UNCLEAR items ordered by who
+could trigger them, then counts of the other verdicts, a coverage summary and the items that were disproved. The coverage record
+has one row per entry in each loaded catalog (a catalog not loaded is counted as a whole), saying what code was read and what was not, so the report never claims
+more than was checked. Entries the agent did not inspect are UNCLEAR (not reviewed), never NOT
+AFFECTED. The entry-by-entry list with evidence and the full coverage record come in chat when
+you ask for them. A full report file is written only when you ask for one, at the path you name
+or in the current project's folder.
 
 The audit is static and read-only: the skill tells the agent not to change code, run builds or
 send requests to a running instance unless you ask. Live checks, such as signing in as two test
@@ -380,8 +389,12 @@ From the catalogs, these entries are a good place to start in a vibe-coded proje
 
 The skill is a `SKILL.md` with the method and rules, plus six catalogs the agent loads on
 demand, so only the relevant parts take up context. Large projects can be split across
-subagents, one catalog each. Every AFFECTED item must have a concrete path through the code,
-and the agent re-reads it before reporting. Secrets are found with searches that print only
+subagents, one catalog each. Every AFFECTED item must have a concrete path through the code (or
+access witnessed in an approved live check), and a fresh verifier that took no part in finding it traces that path from the entry point and
+tries to disprove it. The verifier gets only the claim, not the finder's reasoning. An agent
+that cannot start subagents does a second pass from the entry point and marks those items
+"self-verified". A coverage record, one row per entry in each loaded catalog, lists the code read and the code that
+exists but was not read; a NOT AFFECTED verdict needs a fully covered row. Secrets are found with searches that print only
 file paths and line numbers, or with a scanner whose output is redacted, so no matched value
 appears in the output or the report. Severity reflects real reach: an issue any anonymous
 user can trigger ranks above one that needs an admin or a guessed random ID.
