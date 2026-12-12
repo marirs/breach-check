@@ -21,7 +21,7 @@ open.
 
 AI-written code can repeat these mistakes. A model that writes a working login page does not
 always add a per-account rate limit, bind SSO to the issuer, or check that an uploaded SVG cannot
-run script. breach-check gives the agent a checklist of 96 entries (public incidents, research
+run script. breach-check gives the agent a checklist of 98 entries (public incidents, research
 demonstrations and recurring failure patterns) and makes it look for each one in your code.
 
 ## Install
@@ -167,6 +167,7 @@ Example finding:
 | Azure Cosmos DB ChaosDB 2021 | One customer reached another customer's data |
 | GitHub 2012 mass assignment | A form quietly set fields like role or site |
 | Role escalation | A user granted a role higher than their own |
+| Border systems in six countries 2026 | APIs without authentication and exposed admin accounts opened passport and visa records |
 | Public share links | A link reached more than the one record it was for |
 
 ### Injection and untrusted input
@@ -199,7 +200,7 @@ Example finding:
 
 ### Full list
 
-All 96 entries, including mobile (iOS and Android), one table per catalog: incidents, research
+All 98 entries, including mobile (iOS and Android), one table per catalog: incidents, research
 demonstrations and failure patterns. The catalog entry adds what to look for in code.
 
 
@@ -229,7 +230,7 @@ Catalog: [`auth-sessions.md`](skills/breach-check/references/auth-sessions.md)
 | Twitter API enumeration (2022) and user enumeration generally | An endpoint answered whether an email or phone had an account. |
 | Classic CSRF (many apps) | State-changing requests were accepted from other sites. |
 
-#### Access control and tenant isolation (14)
+#### Access control and tenant isolation (15)
 
 Catalog: [`access-control.md`](skills/breach-check/references/access-control.md)
 
@@ -237,6 +238,7 @@ Catalog: [`access-control.md`](skills/breach-check/references/access-control.md)
 |---|---|
 | Optus (2022), Parler (2021), Peloton (2021) | API endpoints returned records by guessable id with no or weak authorisation (IDOR / BOLA). |
 | Atlassian Confluence CVE-2023-22515 (2023) and ConnectWise ScreenConnect CVE-2024-1709 (2024) | In Confluence, an unauthenticated request changed server configuration to mark setup as incomplete, and the setup pages then created a new administrator; in ScreenConnect, a path trick reached the setup wizard on an installed server and created an administrator. |
+| Border and visa systems in six countries (Eaton Zveare, Black Hat Europe 2026; as reported) | Passport, visa and immigration portals lacked basic authentication checks: an unauthenticated API searched every traveller, exposed admin accounts could approve or reject visas, and millions of passport records were open. |
 | Next.js middleware bypass CVE-2025-29927 (2025) | Authorisation lived in middleware that an internal request header could skip. |
 | Azure Cosmos DB ChaosDB (2021) and other cross-tenant bugs | One tenant reached another's data through a shared feature. |
 | ChatGPT (2023) | A client-library bug in a shared cache returned other users' data. |
@@ -298,7 +300,7 @@ Catalog: [`secrets-supply-ci.md`](skills/breach-check/references/secrets-supply-
 | CircleCI (2023), tj-actions/changed-files CVE-2025-30066 (2025) | A compromised CI vendor or action read or printed secrets. |
 | Dropbox (2022), SAP "Project Granite" (2026, reported) | Phished or stolen GitHub credentials and tokens gave access to source, and reportedly to change it. |
 
-#### AI features (8)
+#### AI features (9)
 
 Catalog: [`ai.md`](skills/breach-check/references/ai.md)
 
@@ -308,6 +310,7 @@ Catalog: [`ai.md`](skills/breach-check/references/ai.md)
 | GitHub MCP "toxic agent flow" (2025) and Supabase MCP (2025) | An agent with tools read an attacker's issue or ticket and used its own rights to leak private repositories or tables. |
 | Amazon Q Developer extension (2025) | A malicious prompt was merged into a released AI tool. |
 | Over-sharing assistants (Microsoft 365 Copilot oversharing, 2024 reports) | The assistant showed each user only what they could already open, but overbroad sharing (organisation-wide links, "everyone" groups, stale grants) meant AI search surfaced sensitive files to users who were never meant to have them. |
+| Border system AI assistant (Nigeria BMIS, 2026; as reported) | Records showed the immigration system's AI assistant had been used to download visa documents. |
 | Samsung (2023) | Staff pasted source code into a public chatbot. |
 | Exposed AI runtimes (Ray ShadowRay, 2024; Ollama CVE-2024-37032 "Probllama", 2024) | Model servers without auth were reachable or had path traversal. |
 | Air Canada chatbot ruling (2024) and the dealership chatbot that agreed to a $1 car (2023) | Customers relied on AI output as the company's word. |
